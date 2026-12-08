@@ -1,0 +1,4 @@
+{
+  "name": "parcel-client",
+  "dependencies": { "typescript": "^5.8.3" }
+}

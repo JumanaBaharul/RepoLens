@@ -1,0 +1,74 @@
+﻿{
+  "kind": "real MiniLM with local ranked retrieval and scripted answers",
+  "runs": [
+    {
+      "mode": "vector",
+      "questions": 29,
+      "k": 5,
+      "file_recall_at_k": 0.9420289855072463,
+      "line_recall_at_k": 0.896583850931677,
+      "chunk_precision_at_k": 0.2,
+      "mrr_at_k": 0.7152173913043478,
+      "packed_evidence_span_recall": 0.929192546583851,
+      "packed_evidence_mrr": 0.7152173913043478,
+      "labeled_citation_precision": 1.0,
+      "labeled_citation_coverage": 0.929192546583851,
+      "abstention_accuracy": 0.9655172413793104,
+      "citation_validation_pass_rate": 1,
+      "mean_latency_ms": {
+        "http_ms": 31.73,
+        "retrieval_ms": 20.27,
+        "generation_ms": 0.1,
+        "duration_ms": 22.31
+      },
+      "observed_token_totals": null,
+      "semantic_review": null
+    },
+    {
+      "mode": "keyword",
+      "questions": 29,
+      "k": 5,
+      "file_recall_at_k": 0.9637681159420289,
+      "line_recall_at_k": 0.9118012422360249,
+      "chunk_precision_at_k": 0.20869565217391306,
+      "mrr_at_k": 0.8152173913043478,
+      "packed_evidence_span_recall": 0.9465838509316771,
+      "packed_evidence_mrr": 0.822463768115942,
+      "labeled_citation_precision": 1.0,
+      "labeled_citation_coverage": 0.9465838509316771,
+      "abstention_accuracy": 1,
+      "citation_validation_pass_rate": 1,
+      "mean_latency_ms": {
+        "http_ms": 14.44,
+        "retrieval_ms": 4.29,
+        "generation_ms": 0.08,
+        "duration_ms": 6.04
+      },
+      "observed_token_totals": null,
+      "semantic_review": null
+    },
+    {
+      "mode": "hybrid",
+      "questions": 29,
+      "k": 5,
+      "file_recall_at_k": 0.9855072463768116,
+      "line_recall_at_k": 0.929192546583851,
+      "chunk_precision_at_k": 0.2173913043478261,
+      "mrr_at_k": 0.8601449275362318,
+      "packed_evidence_span_recall": 0.9639751552795031,
+      "packed_evidence_mrr": 0.8601449275362318,
+      "labeled_citation_precision": 1.0,
+      "labeled_citation_coverage": 0.9639751552795031,
+      "abstention_accuracy": 1,
+      "citation_validation_pass_rate": 1,
+      "mean_latency_ms": {
+        "http_ms": 38.2,
+        "retrieval_ms": 27.14,
+        "generation_ms": 0.1,
+        "duration_ms": 29.31
+      },
+      "observed_token_totals": null,
+      "semantic_review": null
+    }
+  ]
+}

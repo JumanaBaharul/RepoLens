@@ -1,0 +1,12 @@
+{
+  "name": "chunks_vector",
+  "type": "vectorSearch",
+  "definition": {
+    "fields": [
+      { "type": "vector", "path": "vector", "numDimensions": 384, "similarity": "cosine" },
+      { "type": "filter", "path": "workspace_id" },
+      { "type": "filter", "path": "repo_id" },
+      { "type": "filter", "path": "snapshot_id" }
+    ]
+  }
+}

@@ -221,3 +221,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# RepoLens
+.env.*
+!.env.example
+node_modules/
+*.tsbuildinfo
+playwright-report/
+test-results/
+.tools/
+!frontend/src/lib/

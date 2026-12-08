@@ -1,0 +1,61 @@
+name: RepoLens CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install pinned UV
+        run: python -m pip install uv==0.13.13
+      - name: Install backend from lock
+        working-directory: backend
+        run: uv sync --locked --extra dev --extra syntax
+      - name: Backend lint and coverage
+        working-directory: backend
+        run: |
+          uv run --no-sync ruff check . ../eval/score.py
+          uv run --no-sync ruff format --check . ../eval/score.py
+          uv run --no-sync pytest --cov=app --cov-branch --cov-report=term-missing --cov-report=xml
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage
+          path: backend/coverage.xml
+      - name: Install frontend from lock and check
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npm run typecheck
+          npm run build
+      - name: Browser regression
+        working-directory: frontend
+        env:
+          REPOLENS_E2E_CHANNEL: chromium
+          REPOLENS_E2E_PYTHON: ${{ github.workspace }}/backend/.venv/bin/python
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:e2e
+      - name: Upload browser traces on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: frontend/test-results

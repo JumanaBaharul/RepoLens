@@ -1,0 +1,8 @@
+# Atlas setup
+
+1. Create an Atlas deployment supporting MongoDB Search and Vector Search. Allow only the required client IPs or private network. Create a database user scoped to the RepoLens database and set `MONGODB_URI` and `MONGODB_DATABASE` in the root `.env`. Use a separate provisioning identity with search index management permissions where available.
+2. From `backend/`, run `uv run --locked --extra dev python -m app.smoke provision`. It pings Atlas and creates the application collections and operational indexes as needed, including session TTL. It also requests any missing Search and Vector Search indexes from the versioned definitions. It leaves existing search index versions untouched.
+3. Wait for both indexes to become queryable. If provisioning through the Atlas UI, create a Vector Search index named `chunks_vector` and a Search index named `chunks_lexical` on `chunks`, using the matching JSON `definition` objects. Keep the app's runtime database user able to list search indexes and query them. Workspace, repo and snapshot IDs are strings and scope prefilters are mandatory.
+4. From `backend/`, run `uv run --locked --extra dev python -m app.smoke atlas`. The check pings MongoDB, creates a uniquely named temporary collection with two synthetic documents from different scopes, tests both scoped queries, then drops that temporary collection. Use an isolated development database and an account permitted to create and drop test collections and search indexes. The smoke test provisions its own indexes and does not change the application collections.
+
+See [Atlas Search indexes](https://www.mongodb.com/docs/atlas/atlas-search/create-index/) and [Atlas Vector Search indexes](https://www.mongodb.com/docs/atlas/atlas-vector-search/create-index/).

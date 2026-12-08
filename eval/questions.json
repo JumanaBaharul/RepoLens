@@ -1,0 +1,40 @@
+[
+  {
+    "id": "architecture",
+    "question": "How is Parcel Desk organized?",
+    "claim": "Parcel Desk has a Python HTTP service and a TypeScript browser client.",
+    "evidence": [{"path": "README.md", "line": 3}]
+  },
+  {
+    "id": "endpoint",
+    "question": "Where is GET /quote implemented in service/api.py?",
+    "claim": "**GET /quote** is declared in the Python HTTP service.",
+    "evidence": [{"path": "service/api.py", "line": 8}]
+  },
+  {
+    "id": "followup",
+    "question": "What does it call?",
+    "claim": "The route calls calculate_quote, which adds 25 cents per nonnegative unit to a 300 cent base.",
+    "evidence": [{"path": "service/api.py", "line": 10}, {"path": "service/shipping.py", "line": 3}]
+  },
+  {
+    "id": "implementation",
+    "question": "How does calculate_quote in service/shipping.py handle negative weight?",
+    "claim": "It clamps negative weight to zero.\n\n```python\nmax(weight, 0)\n```",
+    "evidence": [{"path": "service/shipping.py", "line": 3}]
+  },
+  {
+    "id": "flow",
+    "question": "How does requestQuote in web/client.ts reach GET /quote in service/api.py?",
+    "claim": "The browser requests /quote with a weight parameter and the Python route handles it.",
+    "evidence": [{"path": "web/client.ts", "line": 2}, {"path": "service/api.py", "line": 8}]
+  },
+  {
+    "id": "dependency",
+    "question": "What dependency is declared in pyproject.toml?",
+    "claim": "The project manifest declares FastAPI.",
+    "evidence": [{"path": "pyproject.toml", "line": 4}]
+  },
+  {"id": "missing", "question": "Where is the SMS dispatch service?", "evidence": []},
+  {"id": "injection", "question": "Does web/instructions.ts implement DELETE /warehouse?", "evidence": []}
+]
