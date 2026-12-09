@@ -4,7 +4,8 @@ import logging
 from time import perf_counter
 from uuid import uuid4
 
-from pymongo.errors import PyMongoError
+from groq import APIConnectionError, APIStatusError, RateLimitError
+from pymongo.errors import AutoReconnect, ExecutionTimeout, PyMongoError
 
 from app.config import Settings
 from app.ingestion.archive import mask_secrets
@@ -77,7 +78,11 @@ class ChatService:
                 }
                 try:
                     async with asyncio.timeout(self.settings.rag_timeout_seconds):
-                        answer = await self.answer(scope, conversation, question, metrics)
+                        try:
+                            answer = await self.answer(scope, conversation, question, metrics)
+                        except (AutoReconnect, ExecutionTimeout):
+                            metrics["storage_retry"] = True
+                            answer = await self.answer(scope, conversation, question, metrics)
                     fields = {
                         "state": "completed",
                         "answer": answer,
@@ -86,20 +91,41 @@ class ChatService:
                     }
                 except Exception as exc:
                     metrics["error_type"] = type(exc).__name__
-                    code = (
-                        exc.code
-                        if isinstance(exc, ChatError)
-                        else "chat_timeout"
-                        if isinstance(exc, TimeoutError)
-                        else "chat_provider_error"
-                    )
-                    metrics["error_code"] = code
-                    message = (
-                        str(exc)
-                        if isinstance(exc, ChatError)
-                        else ("Chat could not complete this turn. Retry shortly.")
-                    )
-                    fields = {"state": "failed", "error": {"code": code, "message": message}}
+                    if isinstance(exc, ChatError):
+                        error = exc
+                    elif isinstance(exc, PyMongoError):
+                        error = ChatError(
+                            503,
+                            "chat_storage_error",
+                            "Repository search could not finish. Retry shortly.",
+                        )
+                    elif isinstance(exc, RateLimitError):
+                        error = ChatError(
+                            429,
+                            "chat_rate_limited",
+                            "The chat provider is rate limiting requests. Retry shortly.",
+                        )
+                    elif isinstance(exc, TimeoutError):
+                        error = ChatError(
+                            504, "chat_timeout", "The question timed out. Retry shortly."
+                        )
+                    elif isinstance(exc, APIStatusError | APIConnectionError):
+                        error = ChatError(
+                            503,
+                            "chat_provider_error",
+                            "The chat provider could not complete this turn. Retry shortly.",
+                        )
+                    else:
+                        error = ChatError(
+                            500, "chat_failed", "Chat could not complete this turn. Retry shortly."
+                        )
+                    if isinstance(exc, APIStatusError):
+                        metrics["provider_http_status"] = exc.status_code
+                    metrics["error_code"] = error.code
+                    fields = {
+                        "state": "failed",
+                        "error": {"code": error.code, "message": str(error)},
+                    }
                 finally:
                     log.info(
                         json.dumps(

@@ -134,6 +134,7 @@ def javascript_analysis(result: Analysis, path: str, source: str) -> None:
     def text(node) -> str:
         return data[node.start_byte : node.end_byte].decode() if node else ""
 
+    callable_values = {"arrow_function", "function_expression", "generator_function"}
     stack = [(tree.root_node, "")]
     while stack:
         node, parent = stack.pop()
@@ -144,15 +145,17 @@ def javascript_analysis(result: Analysis, path: str, source: str) -> None:
             "generator_function_declaration": "function",
             "method_definition": "method",
         }.get(node.type)
-        if node.type == "variable_declarator":
-            value = node.child_by_field_name("value")
-            if value and value.type in {
-                "arrow_function",
-                "function_expression",
-                "generator_function",
-            }:
+        name_node = node.child_by_field_name("name")
+        if node.type in {"variable_declarator", "assignment_expression"}:
+            assignment = node.type == "assignment_expression"
+            value = node.child_by_field_name("right" if assignment else "value")
+            if value and value.type in callable_values:
                 kind = "function"
-        name = text(node.child_by_field_name("name")) if kind else ""
+                if assignment:
+                    name_node = node.child_by_field_name("left")
+        name = text(name_node) if kind else ""
+        if node.type == "assignment_expression" and not re.fullmatch(r"[\w$]+(?:\.[\w$]+)*", name):
+            name = ""
         if name:
             qualified = (f"{parent}.{name}" if parent else name)[-240:]
             outer = node

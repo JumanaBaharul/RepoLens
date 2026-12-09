@@ -1,4 +1,5 @@
 import re
+from pathlib import PurePosixPath
 
 from app.storage.mongo import RepositoryScope
 
@@ -13,10 +14,27 @@ STOP = frozenset(
 EXCERPT = {"vector": 0}
 
 
+def qualified_names(paths: list[str], names: list[str]) -> list[str]:
+    # A bare dotted name can be either a filename or a member. Rank both interpretations.
+    filenames = {path.rsplit("/", 1)[-1] for path in paths if "/" in path}
+    return [name for name in names if "." in name and name not in filenames]
+
+
 def exact_terms(query: str) -> tuple[list[str], list[str]]:
-    paths = list(dict.fromkeys(PATH.findall(query)))[:8]
-    names = list(dict.fromkeys(term for term in NAME.findall(query) if term.lower() not in STOP))
-    return paths, names[:20]
+    matches = [
+        match for match in PATH.finditer(query) if not query[match.end() :].lstrip().startswith("(")
+    ]
+    paths = list(dict.fromkeys(match[0] for match in matches))[:8]
+    qualified = []
+    plain = []
+    for term in NAME.findall(query):
+        if term.lower() in STOP:
+            continue
+        if "." in term:
+            qualified.extend((term, term.rsplit(".", 1)[-1]))
+        else:
+            plain.append(term)
+    return paths, list(dict.fromkeys([*qualified, *plain]))[:20]
 
 
 def keyword_pipeline(scope: RepositoryScope, query: str, limit: int) -> list[dict]:
@@ -82,12 +100,21 @@ class AtlasRetrieval:
 
     async def keyword(self, scope: RepositoryScope, query: str, limit: int) -> list[dict]:
         hits = await (await self.chunks.aggregate(keyword_pipeline(scope, query, limit))).to_list()
-        _, names = exact_terms(query)
+        paths, names = exact_terms(query)
         if not names:
             return await self.hydrate(scope, hits)
+        filters = {**scope.filters(), "identifiers": {"$in": names}}
+        if paths:
+            filters["path"] = {"$in": paths}
+        # Direct matches in a named file must survive the Atlas candidate window.
+        members = qualified_names(paths, names)
+        if paths and members:
+            filters["text"] = {
+                "$regex": r"(?<![\w$.])(?:" + "|".join(map(re.escape, members)) + r")(?![\w$])"
+            }
         exact = (
             await self.chunks.find(
-                {**scope.filters(), "identifiers": {"$in": names}},
+                filters,
                 {"_id": 1},
             )
             .sort("_id", 1)
@@ -109,7 +136,22 @@ class AtlasRetrieval:
 
     async def related(self, scope: RepositoryScope, seed: dict) -> list[dict]:
         refs = seed.get("references", [])[:12]
-        paths = list(dict.fromkeys(path for ref in refs for path in ref["candidate_paths"]))[:32]
+        direct = list(dict.fromkeys(path for ref in refs for path in ref["candidate_paths"]))[:24]
+        # A Python package can be rooted below the snapshot root (examples, src, monorepos).
+        # Existing chunks retain the absolute import name and its repository-root candidates.
+        roots = [
+            parent
+            for parent in list(PurePosixPath(seed["path"]).parents)[:4]
+            if parent != PurePosixPath(".")
+        ]
+        nested = [
+            str(root / path)
+            for ref in refs
+            if seed.get("language") == "python" and not ref["import"].startswith(".")
+            for path in ref["candidate_paths"]
+            for root in roots
+        ]
+        paths = list(dict.fromkeys([*direct, *nested]))[:64]
         names = list(dict.fromkeys(re.split(r"[./]", ref["import"])[-1] for ref in refs))[:12]
         base = scope.filters()
         nearby = (

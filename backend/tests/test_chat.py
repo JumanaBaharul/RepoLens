@@ -9,6 +9,7 @@ from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
+from pymongo.errors import NetworkTimeout
 from test_ingestion import (
     ORIGIN,
     TestEmbedder,
@@ -222,7 +223,7 @@ def test_fixture_rag_end_to_end(chat_app, caplog):
                 for call in search.calls
                 if call[0] == "keyword" and call[2].startswith("What does it call?")
             )
-            assert "service/api.py" in follow[2] and "Where is GET /quote" in follow[2]
+            assert "service api py" in follow[2] and "Where is GET /quote" in follow[2]
         assert any(row["path"] == "service/shipping.py" for row in search.expansion)
         system, prompt = provider.requests[-1]
         assert system == SYSTEM and "untrusted" in system
@@ -336,6 +337,33 @@ def test_search_pipelines_and_rank_deduplication():
     assert rrf([[b, b, a], [c, a]], 60) == [a, b, c]
 
 
+def test_qualified_call_ranks_matching_source_in_existing_snapshots():
+    paths, names = exact_terms("How does client.publish() work in lib/channel.js?")
+    assert paths == ["lib/channel.js"]
+    assert names[:2] == ["client.publish", "publish"]
+    path = {"path": paths[0], "symbol": ""}
+    declaration = {**path, "identifiers": ["client", "publish"]}
+    unrelated = {**path, "identifiers": ["channel"]}
+    assert exact_priority(declaration, paths, names) > exact_priority(unrelated, paths, names)
+    assignment = {**declaration, "text": "client.publish = function () {};"}
+    call = {**declaration, "text": "client.publish();"}
+    assert exact_priority(assignment, paths, names) > exact_priority(call, paths, names)
+
+
+def test_followup_carries_context_without_making_old_file_an_exact_target():
+    query = contextualize(
+        "Where does it open the connection?",
+        [
+            {
+                "question": "Explain service/handler.py",
+                "answer": {"citations": [{"path": "service/handler.py", "symbol": "handle"}]},
+            }
+        ],
+    )
+    assert "handle" in query
+    assert not exact_terms(query)[0]
+
+
 @pytest.mark.parametrize(
     ("mode", "expected"),
     [
@@ -363,6 +391,28 @@ def test_retrieval_modes(mode, expected):
     retriever = Retriever(store, TestEmbedder(), Settings(_env_file=None, retrieval_mode=mode))
     assert asyncio.run(retriever.retrieve(SCOPE, "find deployment", metrics)) == []
     assert store.calls == expected
+
+
+def test_retryable_search_timeout_retries_without_changing_scope():
+    class Store:
+        calls = 0
+
+        async def keyword(self, scope, query, limit):
+            assert (scope, query, limit) == (SCOPE, "channel", 25)
+            self.calls += 1
+            if self.calls == 1:
+                raise NetworkTimeout("transient test error")
+            return []
+
+    store = Store()
+    metrics = {}
+    settings = Settings(_env_file=None, retrieval_mode="keyword")
+    assert (
+        asyncio.run(Retriever(store, TestEmbedder(), settings).retrieve(SCOPE, "channel", metrics))
+        == []
+    )
+    assert store.calls == 2
+    assert metrics["keyword_retry"] is True
 
 
 def test_prompt_budget_and_provenance():

@@ -13,7 +13,7 @@ class Settings(BaseSettings):
 
     mongodb_uri: OptionalSecret = None
     mongodb_database: str = "repolens"
-    mongodb_timeout_ms: int = Field(2500, gt=0)
+    mongodb_timeout_ms: int = Field(5000, gt=0)
     groq_api_key: OptionalSecret = None
     groq_model: str = "openai/gpt-oss-20b"
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"

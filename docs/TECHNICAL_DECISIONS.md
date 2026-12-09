@@ -65,3 +65,9 @@ References include [Atlas compound search](https://www.mongodb.com/docs/search/q
 - Publish the fixture evidence as local verification and defer live metrics, live captures and human correctness and faithfulness scores until the corresponding checks can run. Candidate reflections remain for the candidate to write.
 
 - The user selected native FastAPI and React/Vite for the assignment. Vite proxies API and progress WebSocket requests on the browser origin. The single-process ingestion architecture still applies. Containerization is reserved for the proposed AWS production path.
+
+## Live retrieval follow-up
+
+- Rank qualified member definitions from indexed source, preserve a contiguous source excerpt when the leading hit ends mid-definition, and favor code over tutorial prose for implementation questions. Resolve Python import candidates under bounded ancestor paths so package layouts below the repository root can contribute evidence. Earlier conversation paths remain search hints without claiming the same precedence as an explicit path in the current question.
+- JavaScript and TypeScript function assignments have named symbol ranges in parser revision static-v2. Re-import to obtain the new metadata on an existing repository. Improved ranking also applies to existing snapshots.
+- Bound retries for transient database reads, distinguish storage errors and provider throttling in chat, and report an unresolved GitHub reference separately from a download outage. Keep the existing Groq model and citation checks. No repository-specific ranking overrides or answers were added.

@@ -35,7 +35,7 @@ Backend terminal
 ```powershell
 cd backend
 uv sync --locked --python 3.11 --extra dev --extra ml
-uv run --locked --extra dev --extra ml uvicorn app.main:app --reload --no-access-log
+uv run --locked --extra dev --extra ml python main.py
 ```
 
 Frontend terminal
@@ -45,6 +45,8 @@ cd frontend
 npm ci
 npm run dev
 ```
+
+After the initial install, activate the backend virtual environment and run `python main.py` from `backend/`. Run `npm run dev` from `frontend/`. On Windows, `npm.cmd run dev` invokes the same npm script if PowerShell blocks the npm script launcher.
 
 Open [RepoLens](http://localhost:5173). Provision the selected Atlas development database before importing. Use the Overview form to import a public GitHub repository or upload a ZIP. Explorer reads source from the active published snapshot. RepoLens processes archives as data and never runs their contents. The ingestion worker runs in one backend process. A restart can interrupt a job, and an interrupted ZIP can be retried by uploading it again.
 

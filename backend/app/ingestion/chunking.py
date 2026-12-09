@@ -10,7 +10,7 @@ from app.rag.providers import MiniLMEmbedder
 from app.storage.mongo import RepositoryScope
 
 TOKEN_LIMIT = 256
-PARSER_VERSION = "static-v1"
+PARSER_VERSION = "static-v2"
 
 
 @dataclass(frozen=True)

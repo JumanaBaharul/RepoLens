@@ -123,6 +123,12 @@ async def fetch_github(source: GitHubSource, limit: int) -> tuple[str, bytes, st
             if metadata.get("private") or not isinstance(branch, str):
                 raise IngestionError("github_not_public", "Only public repositories are supported.")
             async with http.stream("GET", f"{base}/commits/{quote(branch, safe='')}") as response:
+                if source.ref and response.status_code in (404, 422):
+                    raise IngestionError(
+                        "github_ref_not_found",
+                        "GitHub could not resolve that branch, tag, or commit. "
+                        "Check the reference.",
+                    )
                 require_github_success(response)
                 commit = json.loads(await read_response(response, 2 * 1024**2))["sha"]
             if not isinstance(commit, str) or not SHA.fullmatch(commit):

@@ -8,12 +8,14 @@ from copy import deepcopy
 from types import SimpleNamespace
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 from app import main
 from app.config import Settings
+from app.ingestion import github
 from app.ingestion import jobs as job_service
 from app.ingestion.archive import SourceArchive
 from app.ingestion.chunking import fit_spans, input_text, planned_spans
@@ -33,6 +35,32 @@ def fixture_zip(entries) -> bytes:
         for path, text in entries.items():
             archive.writestr(path, text)
     return output.getvalue()
+
+
+def test_github_unresolved_ref_is_actionable(monkeypatch):
+    class Metadata(httpx.AsyncByteStream):
+        async def __aiter__(self):
+            yield b'{"default_branch":"main"}'
+
+    def respond(request):
+        if "/commits/" in request.url.path:
+            return httpx.Response(422)
+        return httpx.Response(200, stream=Metadata())
+
+    client = httpx.AsyncClient(transport=httpx.MockTransport(respond))
+    monkeypatch.setattr(github.httpx, "AsyncClient", lambda **_: client)
+    source = parse_github("https://github.com/example/project", "retired-branch")
+    with pytest.raises(IngestionError, match="Check the reference") as exc:
+        asyncio.run(github.fetch_github(source, 1024))
+    assert exc.value.code == "github_ref_not_found"
+
+
+def test_member_function_assignment_has_a_qualified_symbol():
+    source = "module.exports.publish = function (value) {\n  return value;\n};\n"
+    analysis = analyze("lib/channel.js", source)
+    assert [(s.name, s.kind, s.start_line, s.end_line) for s in analysis.symbols] == [
+        ("module.exports.publish", "function", 1, 3),
+    ]
 
 
 @pytest.mark.parametrize(
