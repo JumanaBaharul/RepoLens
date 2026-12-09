@@ -71,3 +71,12 @@ References include [Atlas compound search](https://www.mongodb.com/docs/search/q
 - Rank qualified member definitions from indexed source, preserve a contiguous source excerpt when the leading hit ends mid-definition, and favor code over tutorial prose for implementation questions. Resolve Python import candidates under bounded ancestor paths so package layouts below the repository root can contribute evidence. Earlier conversation paths remain search hints without claiming the same precedence as an explicit path in the current question.
 - JavaScript and TypeScript function assignments have named symbol ranges in parser revision static-v2. Re-import to obtain the new metadata on an existing repository. Improved ranking also applies to existing snapshots.
 - Bound retries for transient database reads, distinguish storage errors and provider throttling in chat, and report an unresolved GitHub reference separately from a download outage. Keep the existing Groq model and citation checks. No repository-specific ranking overrides or answers were added.
+
+## Alternatives and trade-offs
+
+| Layer | Selected approach | Alternative and trade-off |
+| --- | --- | --- |
+| Answer generation | Configurable Groq model with JSON output and server-side claim and citation validation | A local model would keep selected snippets on the machine but add hardware and packaging requirements. Another hosted generator could fit the adapter if it supports structured output. |
+| Embeddings | Pinned MiniLM on CPU, with tokenizer-aware chunking | A code-specialized encoder could improve identifier and semantic matching. Switching would require measuring recall, changing the embedding schema if dimensions differ, and rebuilding vectors. |
+| Storage and retrieval | Atlas persistence with lexical and vector search on the same scoped collection | A dedicated vector store would add an operational dependency and require synchronizing files, scope, and index readiness across systems. |
+| Orchestration | Custom Python retrieval, evidence assembly and response validation | A framework such as LangChain could supply integrations, while pinning snapshots, checking evidence spans and handling workspace scope would still require application logic. |

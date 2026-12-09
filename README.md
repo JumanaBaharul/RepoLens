@@ -95,6 +95,18 @@ Playwright starts the frontend and an isolated instance of the real API with tes
 
 ## Engineering and verification
 
-Locked dependencies and CI cover backend lint and coverage, frontend lint and type checking, the production build, and browser regression. Local verification exercised real MiniLM with fixture storage and generation. Live Atlas and Groq checks remain pending. See the [technical decisions](docs/TECHNICAL_DECISIONS.md), [security and diagnostics](docs/SECURITY.md), and [evaluation commands and local results](eval/README.md).
+Locked dependencies and CI cover backend lint and coverage, frontend lint and type checking, the production build, and browser regression. Live verification with Atlas, MiniLM, and Groq exercised GitHub and ZIP imports, cited answers, follow-ups, and source navigation. After targeted fixes, live rechecks answered the previously missed Express and Flask questions with validated citations. The full three-mode evaluation recorded in this repository uses real MiniLM with fixture storage and generation. Live comparative scores and human faithfulness review are still pending. See the [technical decisions](docs/TECHNICAL_DECISIONS.md), [security and diagnostics](docs/SECURITY.md), and [evaluation commands and local results](eval/README.md).
 
-Codex assisted with implementation, documentation, and debugging. Verification used reviewed diffs, focused regression tests, real MiniLM inference, and browser checks against the application API with isolated fixtures.
+## Screenshots
+
+Live local run against the public Flask repository. [Import](docs/demo/repository-import.png) · [Repository overview](docs/demo/repository-overview.png)
+
+![RepoLens Chat with a Flask SQLite citation and the highlighted source lines](docs/demo/chat-and-source.png)
+
+## Project choices and AI-assisted development
+
+I chose the Code Documentation Assistant and kept the reviewer setup native with FastAPI and Vite. The project puts source navigation next to chat so a reviewer can check the exact lines behind an answer. Container packaging is part of the proposed production path.
+
+Codex assisted with implementation, documentation, and debugging. Verification used diff review, regression tests, browser runs, and checks against the real Atlas and Groq providers. The live pass exposed retrieval misses on cross-file questions. The fixes were checked with the same questions and with a separate fixture evaluation. Candidate-specific answers and repository overrides are excluded from production logic.
+
+The next evaluation priority is to label more cross-file flows and manually review whether each cited span supports its claim. The small fixture comparison measures retrieval and citation coverage, while the live smoke tests verify the integrated path. Broader semantic review would clarify which ranking changes help across repositories.
